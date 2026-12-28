@@ -6,6 +6,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-28
+
 ### Changed
 - `LcHash` instances reject `serialize()` and `unserialize()` instead of
   silently discarding stored entries.
@@ -15,6 +17,11 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   0.478s to 0.327s (31.7% less CPU); upfront allocation doubles when
   `n_entries` exceeds 77% of a power of two (16.25 MiB to 32.5 MiB at
   1,000,000), so over-reserved tables can reach `memory_limit` earlier.
+
+### Fixed
+- `LcHash` reads, writes, `isset()`, `empty()` and `unset()` no longer use
+  freed memory when a `__toString()` call releases the table object, the key
+  or the value mid-operation.
 
 ## [1.1.0] - 2026-11-20
 
@@ -105,7 +112,8 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Original PECL release. Error handling fixes, binary-safe data storage.
 PHP 4 / PHP 5 only.
 
-[Unreleased]: https://github.com/iliaal/lchash/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/iliaal/lchash/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/iliaal/lchash/releases/tag/1.2.0
 [1.1.0]: https://github.com/iliaal/lchash/releases/tag/1.1.0
 [1.0.1]: https://github.com/iliaal/lchash/releases/tag/1.0.1
 [1.0.0]: https://github.com/iliaal/lchash/releases/tag/1.0.0
