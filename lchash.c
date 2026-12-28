@@ -210,9 +210,12 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 		return;
 	}
 
+	/* Value conversion can call userland and replace the offset zval. */
+	zend_string *stored_key = zend_string_copy(key);
 	zend_string *val_tmp;
 	zend_string *val_str = zval_get_tmp_string(value, &val_tmp);
 	if (UNEXPECTED(EG(exception))) {
+		zend_string_release(stored_key);
 		zend_tmp_string_release(key_tmp);
 		zend_tmp_string_release(val_tmp);
 		return;
@@ -223,7 +226,6 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 	/* kh_put sets ret to 0 for an existing key, 1 for a new bucket, and 2
 	 * for a reused deleted bucket. klib keeps the key pointer only for new
 	 * buckets, so the extra ref is dropped when ret == 0. */
-	zend_string *stored_key = zend_string_copy(key);
 	int ret;
 	khint_t iter = kh_put(lchashz, intern->table, stored_key, &ret);
 	if (UNEXPECTED(ret < 0)) {
