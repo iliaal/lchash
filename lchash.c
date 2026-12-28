@@ -164,16 +164,20 @@ static zval *lchash_read_dimension(LCHASH_OBJ_PARAM, zval *offset, int type, zva
 		return &EG(uninitialized_zval);
 	}
 
+	/* Offset conversion may release the caller's last object reference. */
+	GC_ADDREF(&intern->std);
 	zend_string *tmp;
 	zend_string *key = zval_get_tmp_string(offset, &tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_tmp_string_release(tmp);
+		OBJ_RELEASE(&intern->std);
 		return &EG(uninitialized_zval);
 	}
 
 	if (UNEXPECTED(ZSTR_LEN(key) == 0)) {
 		zend_throw_error(NULL, "LcHash key must not be empty");
 		zend_tmp_string_release(tmp);
+		OBJ_RELEASE(&intern->std);
 		return &EG(uninitialized_zval);
 	}
 
@@ -182,11 +186,13 @@ static zval *lchash_read_dimension(LCHASH_OBJ_PARAM, zval *offset, int type, zva
 		if (iter != kh_end(intern->table)) {
 			ZVAL_STR_COPY(rv, kh_val(intern->table, iter));
 			zend_tmp_string_release(tmp);
+			OBJ_RELEASE(&intern->std);
 			return rv;
 		}
 	}
 	ZVAL_NULL(rv);
 	zend_tmp_string_release(tmp);
+	OBJ_RELEASE(&intern->std);
 	return rv;
 }
 
@@ -199,15 +205,19 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 		return;
 	}
 
+	/* Key and value conversion may release the caller's last object reference. */
+	GC_ADDREF(&intern->std);
 	zend_string *key_tmp;
 	zend_string *key = zval_get_tmp_string(offset, &key_tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_tmp_string_release(key_tmp);
+		OBJ_RELEASE(&intern->std);
 		return;
 	}
 	if (UNEXPECTED(ZSTR_LEN(key) == 0)) {
 		zend_throw_error(NULL, "LcHash key must not be empty");
 		zend_tmp_string_release(key_tmp);
+		OBJ_RELEASE(&intern->std);
 		return;
 	}
 
@@ -219,6 +229,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 		zend_string_release(stored_key);
 		zend_tmp_string_release(key_tmp);
 		zend_tmp_string_release(val_tmp);
+		OBJ_RELEASE(&intern->std);
 		return;
 	}
 
@@ -234,6 +245,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 		zend_tmp_string_release(key_tmp);
 		zend_tmp_string_release(val_tmp);
 		zend_throw_error(NULL, "kh_put failed");
+		OBJ_RELEASE(&intern->std);
 		return;
 	}
 
@@ -255,6 +267,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 			zend_tmp_string_release(val_tmp);
 			zend_throw_error(NULL,
 				"LcHash at capacity (%u entries)", intern->max_entries);
+			OBJ_RELEASE(&intern->std);
 			return;
 		}
 		kh_val(intern->table, iter) = zend_string_copy(val_str);
@@ -262,6 +275,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 
 	zend_tmp_string_release(key_tmp);
 	zend_tmp_string_release(val_tmp);
+	OBJ_RELEASE(&intern->std);
 }
 
 static int lchash_has_dimension(LCHASH_OBJ_PARAM, zval *offset, int check_empty)
@@ -270,10 +284,13 @@ static int lchash_has_dimension(LCHASH_OBJ_PARAM, zval *offset, int check_empty)
 
 	if (offset == NULL || intern->table == NULL) return 0;
 
+	/* Offset conversion may release the caller's last object reference. */
+	GC_ADDREF(&intern->std);
 	zend_string *tmp;
 	zend_string *key = zval_get_tmp_string(offset, &tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_tmp_string_release(tmp);
+		OBJ_RELEASE(&intern->std);
 		return 0;
 	}
 
@@ -292,6 +309,7 @@ static int lchash_has_dimension(LCHASH_OBJ_PARAM, zval *offset, int check_empty)
 		}
 	}
 	zend_tmp_string_release(tmp);
+	OBJ_RELEASE(&intern->std);
 	return result;
 }
 
@@ -301,10 +319,13 @@ static void lchash_unset_dimension(LCHASH_OBJ_PARAM, zval *offset)
 
 	if (offset == NULL || intern->table == NULL) return;
 
+	/* Offset conversion may release the caller's last object reference. */
+	GC_ADDREF(&intern->std);
 	zend_string *tmp;
 	zend_string *key = zval_get_tmp_string(offset, &tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_tmp_string_release(tmp);
+		OBJ_RELEASE(&intern->std);
 		return;
 	}
 
@@ -317,6 +338,7 @@ static void lchash_unset_dimension(LCHASH_OBJ_PARAM, zval *offset)
 		}
 	}
 	zend_tmp_string_release(tmp);
+	OBJ_RELEASE(&intern->std);
 }
 
 PHP_METHOD(LcHash, __construct)
