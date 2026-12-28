@@ -150,7 +150,7 @@ static inline void lchash_ensure_table(lchash_object *intern)
 {
 	if (UNEXPECTED(intern->table == NULL)) {
 		intern->table = kh_init(lchashz);
-		/* kh_resize applies the load factor and power-of-2 rounding. */
+		/* kh_resize rounds buckets; kh_put may grow at the load limit. */
 		kh_resize(lchashz, intern->table, (khint_t) intern->max_entries);
 	}
 }
@@ -517,8 +517,9 @@ PHP_FUNCTION(lchash_create)
 	}
 
 	khash_t(lchashz) *h = kh_init(lchashz);
-	/* Pre-size to avoid rehashes during the first n_entries inserts. */
-	kh_resize(lchashz, h, (khint_t) n_entries);
+	/* khash rounds its bucket load limit with +0.5. Reserve enough
+	 * buckets to avoid rehashes during the first n_entries inserts. */
+	kh_resize(lchashz, h, (khint_t) ((n_entries - 0.5) / __ac_HASH_UPPER) + 1);
 	LCHASH_G(table) = h;
 	RETURN_TRUE;
 }
