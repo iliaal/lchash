@@ -143,6 +143,7 @@ OO API:
 - Last writer wins. `$lc[$key] = $value` overwrites an existing key, as
   with PHP arrays.
 - Errors throw `Error` (capacity exceeded, empty key, and so on).
+- Instances cannot be serialized or unserialized.
 
 ## Backend
 

@@ -23,6 +23,7 @@
 #include "SAPI.h"
 #include "ext/standard/info.h"
 #include "zend_exceptions.h"
+#include "zend_interfaces.h"
 #include "php_lchash.h"
 
 #if PHP_VERSION_ID >= 80000
@@ -390,6 +391,12 @@ PHP_MINIT_FUNCTION(lchash)
 {
 	lchash_ce = register_class_LcHash();
 	lchash_ce->create_object = lchash_create_object;
+#if PHP_VERSION_ID >= 80100
+	lchash_ce->ce_flags |= ZEND_ACC_NOT_SERIALIZABLE;
+#else
+	lchash_ce->serialize = zend_class_serialize_deny;
+	lchash_ce->unserialize = zend_class_unserialize_deny;
+#endif
 
 	memcpy(&lchash_object_handlers, zend_get_std_object_handlers(),
 		sizeof(zend_object_handlers));
