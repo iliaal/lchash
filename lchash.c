@@ -207,16 +207,21 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 
 	/* Key and value conversion may release the caller's last object reference. */
 	GC_ADDREF(&intern->std);
+	/* Key conversion can unset the reference containing the value zval. */
+	zval value_copy;
+	ZVAL_COPY(&value_copy, value);
 	zend_string *key_tmp;
 	zend_string *key = zval_get_tmp_string(offset, &key_tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_tmp_string_release(key_tmp);
+		zval_ptr_dtor(&value_copy);
 		OBJ_RELEASE(&intern->std);
 		return;
 	}
 	if (UNEXPECTED(ZSTR_LEN(key) == 0)) {
 		zend_throw_error(NULL, "LcHash key must not be empty");
 		zend_tmp_string_release(key_tmp);
+		zval_ptr_dtor(&value_copy);
 		OBJ_RELEASE(&intern->std);
 		return;
 	}
@@ -224,11 +229,12 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 	/* Value conversion can call userland and replace the offset zval. */
 	zend_string *stored_key = zend_string_copy(key);
 	zend_string *val_tmp;
-	zend_string *val_str = zval_get_tmp_string(value, &val_tmp);
+	zend_string *val_str = zval_get_tmp_string(&value_copy, &val_tmp);
 	if (UNEXPECTED(EG(exception))) {
 		zend_string_release(stored_key);
 		zend_tmp_string_release(key_tmp);
 		zend_tmp_string_release(val_tmp);
+		zval_ptr_dtor(&value_copy);
 		OBJ_RELEASE(&intern->std);
 		return;
 	}
@@ -245,6 +251,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 		zend_tmp_string_release(key_tmp);
 		zend_tmp_string_release(val_tmp);
 		zend_throw_error(NULL, "kh_put failed");
+		zval_ptr_dtor(&value_copy);
 		OBJ_RELEASE(&intern->std);
 		return;
 	}
@@ -267,6 +274,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 			zend_tmp_string_release(val_tmp);
 			zend_throw_error(NULL,
 				"LcHash at capacity (%u entries)", intern->max_entries);
+			zval_ptr_dtor(&value_copy);
 			OBJ_RELEASE(&intern->std);
 			return;
 		}
@@ -275,6 +283,7 @@ static void lchash_write_dimension(LCHASH_OBJ_PARAM, zval *offset, zval *value)
 
 	zend_tmp_string_release(key_tmp);
 	zend_tmp_string_release(val_tmp);
+	zval_ptr_dtor(&value_copy);
 	OBJ_RELEASE(&intern->std);
 }
 
