@@ -6,6 +6,16 @@ uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- `LcHash` instances reject `serialize()` and `unserialize()` instead of
+  silently discarding stored entries.
+- `lchash_create()` reserves buckets for khash's 77% load limit so the first
+  `n_entries` distinct inserts do not rehash. At 1,000,000 entries (release
+  PHP 8.5 NTS, 10 alternating pairs), procedural insert CPU time dropped from
+  0.478s to 0.327s (31.7% less CPU); upfront allocation doubles when
+  `n_entries` exceeds 77% of a power of two (16.25 MiB to 32.5 MiB at
+  1,000,000), so over-reserved tables can reach `memory_limit` earlier.
+
 ## [1.1.0] - 2026-11-20
 
 ### Added
